@@ -8,18 +8,17 @@ import styles from './StepName.module.css';
 
 const StepName = ({ onNext }) => {
     const  {name}  = useSelector((state) => state.activate);
-    // const  name  = useSelector((state) => state.activate);
 
     const dispatch = useDispatch();
     const [fullname, setFullname] = useState(name);
     const [error, setError] = useState('');
 
     function nextStep() {
-        if (!fullname) {
+        if (!fullname.trim()) {
             setError('Please enter your Name!!')
             return;
         }
-        dispatch(setName(fullname));
+        dispatch(setName(fullname.trim()));
         onNext();
     }
     return (
@@ -27,11 +26,14 @@ const StepName = ({ onNext }) => {
             <Card title="What’s your full name?" icon="goggle-emoji">
                 <TextInput
                     value={fullname}
+                    maxLength={50}
+                    autoComplete="name"
                     onChange={(e) => setFullname(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && nextStep()}
                 />
                 <span className={styles.error}>{error}</span>
                 <p className={styles.paragraph}>
-                    People use real names at codershouse :) !
+                    People use real names at TalkSpace :) !
                 </p>
                 <div>
                     <Button onClick={nextStep} text="Next" />

@@ -55,3 +55,40 @@
 .singleSpeaker .names {
     margin-left: 20px;
 }
+.card:focus-visible {
+    outline: 2px solid #0077ff;
+}
+
+.cardTop {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.topic {
+    overflow-wrap: anywhere;
+}
+
+.badge {
+    font-size: 11px;
+    font-weight: bold;
+    padding: 3px 8px;
+    border-radius: 10px;
+    background: #262626;
+    color: #c4c5c5;
+    white-space: nowrap;
+}
+
+.open {
+    color: #20bd5f;
+}
+
+.social {
+    color: #0077ff;
+}
+
+.more {
+    color: #c4c5c5;
+    font-size: 13px;
+}

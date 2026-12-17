@@ -14,10 +14,10 @@ function App() {
 
   const { loading } = useLoadingWithRefresh();
 
-  return (loading) ? (
+  return loading ? (
     <Loader message="Loading, please wait.." />
-  ):(
-    <BrowserRouter>
+  ) : (
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Navigation />
       <Routes>
         <Route path="/" element={<GuestRoute><Home /></GuestRoute>} />

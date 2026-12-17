@@ -90,3 +90,18 @@
     top: 8px;
     background: none;
 }
+.error {
+    color: #ff5a5a;
+    margin-top: 8px;
+}
+
+.typeBox {
+    background: transparent;
+    color: #fff;
+    font: inherit;
+}
+
+.footerButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

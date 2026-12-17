@@ -5,7 +5,9 @@ const initialState = {
     user: null,
     otp: {
         phone: '',
+        email: '',
         hash: '',
+        channel: '',
     },
 };
 
@@ -16,17 +18,14 @@ export const authSlice = createSlice({
         setAuth: (state, action) => {
             const { user } = action.payload;
             state.user = user;
-            // state.isAuth = true;
-            if (user === null) {
-                state.isAuth = false;
-            } else {
-                state.isAuth = true;
+            state.isAuth = Boolean(user);
+            if (!user) {
+                state.otp = initialState.otp;
             }
         },
         setOtp: (state, action) => {
-            const { phone, hash } = action.payload;
-            state.otp.phone = phone;
-            state.otp.hash = hash;
+            const { phone = '', email = '', hash, channel = '' } = action.payload;
+            state.otp = { phone: phone || '', email: email || '', hash, channel };
         },
     },
 });

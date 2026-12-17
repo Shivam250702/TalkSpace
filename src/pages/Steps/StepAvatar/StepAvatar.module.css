@@ -4,6 +4,12 @@
     margin-bottom: 20px;
 }
 
+.avatarContainer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .avatarWrapper {
     width: 110px;
     height: 110px;
@@ -22,11 +28,12 @@
 }
 
 .avatarInput {
-    /* display: none !important; */
-    /* opacity: 0; */
-    position: relative;
-    width: 0;
-    height: 0;
+    /* Visually hidden but still reachable by keyboard and screen readers. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
 }
 
 .avatarLabel {
@@ -37,6 +44,7 @@
 }
 
 .error {
-    color: red;
+    color: #ff5a5a;
+    display: block;
     padding-top: 5px;
 }
