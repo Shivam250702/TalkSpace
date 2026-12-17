@@ -24,3 +24,5 @@ yarn-error.log*
 
 # environment (copy .env.example to .env)
 .env
+
+/e2e/screenshots

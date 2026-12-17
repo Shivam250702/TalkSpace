@@ -210,7 +210,13 @@ const Room = () => {
     const endRoom = async () => {
         if (!window.confirm('End this room for everyone?')) return;
         const res = await actions.endRoom();
-        if (res?.ok === false) toast.error(res.error);
+        if (res?.ok === false) {
+            toast.error(res.error);
+            return;
+        }
+        // The host chose to end it: take them back to the list, not the "room ended" notice.
+        toast.success('Room ended');
+        leave();
     };
 
     const renderList = (list) =>

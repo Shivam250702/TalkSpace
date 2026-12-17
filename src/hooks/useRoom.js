@@ -51,7 +51,8 @@ function reducer(state, action) {
 }
 
 const SPEAKING_THRESHOLD = 0.02; // RMS level that counts as talking
-const SPEAKING_POLL_MS = 200;
+const SPEAKING_POLL_MS = 100;
+const SPEAKING_HOLD_MS = 500; // keep the ring on through short gaps between words
 
 /**
  * Joins a voice room and manages its WebRTC mesh.
@@ -89,7 +90,7 @@ export function useRoom(roomId, code) {
             analysers.current[userId]?.source.disconnect();
             const source = audioCtx.current.createMediaStreamSource(stream);
             const analyser = audioCtx.current.createAnalyser();
-            analyser.fftSize = 512;
+            analyser.fftSize = 2048; // ~45 ms of audio per reading
             source.connect(analyser);
             analysers.current[userId] = { analyser, source, data: new Uint8Array(analyser.fftSize) };
         } catch {
@@ -105,14 +106,17 @@ export function useRoom(roomId, code) {
     useEffect(() => {
         const t = setInterval(() => {
             const now = new Set();
-            for (const [userId, { analyser, data }] of Object.entries(analysers.current)) {
+            const t0 = Date.now();
+            for (const [userId, entry] of Object.entries(analysers.current)) {
+                const { analyser, data } = entry;
                 analyser.getByteTimeDomainData(data);
                 let sum = 0;
                 for (let i = 0; i < data.length; i++) {
                     const v = (data[i] - 128) / 128;
                     sum += v * v;
                 }
-                if (Math.sqrt(sum / data.length) > SPEAKING_THRESHOLD) now.add(userId);
+                if (Math.sqrt(sum / data.length) > SPEAKING_THRESHOLD) entry.loudAt = t0;
+                if (entry.loudAt && t0 - entry.loudAt < SPEAKING_HOLD_MS) now.add(userId);
             }
             setSpeaking((prev) => {
                 if (prev.size === now.size && [...now].every((id) => prev.has(id))) return prev;
