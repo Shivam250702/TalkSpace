@@ -9,8 +9,9 @@ const initialState = {
     status: 'connecting', // connecting | joined | error | ended | kicked | replaced
     error: '',
     me: null,
-    participants: [], // { id, name, avatar, role, muted, handRaised }
+    participants: [], // { id, name, avatar, role, muted, handRaised, handRaisedAt }
     chat: [],
+    links: null, // pinned links, once the server sends an update
 };
 
 function upsert(list, participant) {
@@ -43,6 +44,8 @@ function reducer(state, action) {
             return { ...state, participants: state.participants.filter((p) => p.id !== action.userId) };
         case 'chat':
             return { ...state, chat: [...state.chat, action.message].slice(-100) };
+        case 'room':
+            return { ...state, links: action.links };
         case 'status':
             return { ...state, status: action.status, error: action.error || '' };
         default:
@@ -339,6 +342,7 @@ export function useRoom(roomId, code) {
         s.on(ACTIONS.PARTICIPANT_JOINED, ({ participant }) => dispatch({ type: 'upsert', participant }));
         s.on(ACTIONS.PARTICIPANT_UPDATED, ({ participant }) => dispatch({ type: 'upsert', participant }));
         s.on(ACTIONS.CHAT_MESSAGE, (message) => dispatch({ type: 'chat', message }));
+        s.on(ACTIONS.ROOM_UPDATED, ({ links }) => dispatch({ type: 'room', links }));
         s.on(ACTIONS.REACTION, (reaction) => {
             setReactions((list) => [...list, reaction]);
             setTimeout(() => setReactions((list) => list.filter((r) => r.id !== reaction.id)), 2500);
@@ -423,6 +427,10 @@ export function useRoom(roomId, code) {
         hostMute: (userId) => emit(ACTIONS.HOST_MUTE, { userId }),
         kick: (userId) => emit(ACTIONS.KICK, { userId }),
         endRoom: () => emit(ACTIONS.END_ROOM, {}),
+        makeCohost: (userId) => emit(ACTIONS.MAKE_COHOST, { userId }),
+        removeCohost: (userId) => emit(ACTIONS.REMOVE_COHOST, { userId }),
+        pinLink: (title, url) => emit(ACTIONS.PIN_LINK, { title, url }),
+        unpinLink: (linkId) => emit(ACTIONS.UNPIN_LINK, { linkId }),
         sendChat: (text) => emit(ACTIONS.CHAT_SEND, { text }),
         sendReaction: (emoji) => socket.current?.emit(ACTIONS.REACTION_SEND, { emoji }),
     };

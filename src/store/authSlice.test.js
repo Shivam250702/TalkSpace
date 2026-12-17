@@ -11,5 +11,5 @@ test('setAuth signs in and out', () => {
 
 test('setOtp keeps phone or email', () => {
     const state = reducer(undefined, setOtp({ email: 'a@b.co', hash: 'h.1' }));
-    expect(state.otp).toEqual({ phone: '', email: 'a@b.co', hash: 'h.1', channel: '' });
+    expect(state.otp).toEqual({ phone: '', email: 'a@b.co', hash: 'h.1', channel: '', devOtp: '' });
 });

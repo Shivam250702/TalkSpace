@@ -25,7 +25,7 @@ const Phone = ({ onNext }) => {
         setSending(true);
         try {
             const { data } = await sendOtp({ phone });
-            dispatch(setOtp({ phone: data.phone, hash: data.hash, channel: data.channel }));
+            dispatch(setOtp(data));
             onNext();
         } catch (err) {
             setError(errorMessage(err, 'Could not send the code'));

@@ -6,7 +6,10 @@ Backend: [Shivam250702/Talkspace-Backend](https://github.com/Shivam250702/Talksp
 
 ## Features
 
-- **Sign-in.** Phone or email OTP, then a profile step for name and photo. The session is kept in httpOnly cookies and refreshes silently.
+- **Sign-in.** Phone or email OTP, with "Resend code" after 30 seconds, then a profile step for name and an optional photo. In local development the code is shown on screen. The session is kept in httpOnly cookies and refreshes silently.
+- **Profiles.** Bio, followers and following lists, the live rooms someone is in, and Follow, Block and Report buttons. Edit your own profile, turn browser notifications on or off, and manage the people you blocked.
+- **Following and notices.** Rooms with people you follow are listed first. When someone you follow goes live, you get a notice in the app, and a browser notification if you turned them on.
+- **Scheduled rooms.** Schedule a room for later from the "Start a room" dialog. Others see it under "Upcoming" and tap "Notify me"; the host taps "Start now".
 - **Rooms list.** Live rooms with participant counts that update every 15 seconds. Search by topic, and join a private room by pasting its invite link or code.
 - **Room types:**
   - **Open:** stage-style. Listeners raise a hand and the host invites them to speak.
@@ -15,7 +18,8 @@ Backend: [Shivam250702/Talkspace-Backend](https://github.com/Shivam250702/Talksp
 - **In a room:**
   - Separate "On stage" and "Listening" sections, with a speaking indicator (green ring).
   - Mute/unmute, raise or lower your hand, emoji reactions, and a text chat panel.
-- **Host controls.** Invite to speak, move to audience, mute, remove (removed users can't rejoin), copy invite link, end room.
+- **Host controls.** Invite to speak, move to audience, mute, remove (removed users can't rejoin), make or remove co-hosts, pin up to 3 links, copy invite link, end room. Co-hosts get the same controls over speakers and listeners. Raised hands are numbered in the order they went up.
+- **Safety.** Report anyone from their tile in a room or from their profile. Chat from people you blocked is hidden.
 - **Microphone handling.** Listeners never open the microphone; it turns on only when you become a speaker.
 
 ## Getting started

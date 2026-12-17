@@ -8,6 +8,8 @@ const initialState = {
         email: '',
         hash: '',
         channel: '',
+        // Only in local development: the code itself, to show on screen.
+        devOtp: '',
     },
 };
 
@@ -24,8 +26,8 @@ export const authSlice = createSlice({
             }
         },
         setOtp: (state, action) => {
-            const { phone = '', email = '', hash, channel = '' } = action.payload;
-            state.otp = { phone: phone || '', email: email || '', hash, channel };
+            const { phone = '', email = '', hash, channel = '', devOtp = '' } = action.payload;
+            state.otp = { phone: phone || '', email: email || '', hash, channel, devOtp: devOtp || '' };
         },
     },
 });

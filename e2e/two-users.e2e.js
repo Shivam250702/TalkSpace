@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const WEB = process.env.E2E_WEB || 'http://localhost:3000';
+const API = process.env.E2E_API || 'http://localhost:5500';
 const API_LOG = process.env.E2E_API_LOG || path.resolve('api.log');
 const SHOTS = process.env.E2E_SHOTS || path.resolve(__dirname, 'screenshots');
 const AVATAR = path.resolve(__dirname, '../public/images/monkey-avatar.png');
@@ -19,6 +20,10 @@ async function check(name, fn) {
         console.log('PASS', name);
     } catch (e) {
         results.push(['FAIL', name, e.message.split('\n')[0]]);
+        // Keep a picture of both screens at the moment of failure.
+        for (const [who, u] of [['alice', globalThis.__A], ['bob', globalThis.__B]]) {
+            if (u?.page && !u.page.isClosed()) await shot(u.page, `FAIL-${who}`).catch(() => {});
+        }
         console.log('FAIL', name, '-', e.message.split('\n').slice(0, 3).join(' | '));
     }
 }
@@ -96,7 +101,24 @@ async function waitAudio(page, key, min = 2000, ms = 15000) {
     throw new Error(`${key} stayed low: ${JSON.stringify(s)}`);
 }
 
-async function signUp(browser, { email, phone, name }) {
+async function myId(page) {
+    return page.evaluate(async (api) => (await (await fetch(`${api}/api/me`, { credentials: 'include' })).json()).user.id, API);
+}
+
+async function newRoom(page, topic, { type, later, description } = {}) {
+    await page.goto(WEB + '/rooms');
+    await page.getByRole('button', { name: 'Start a room' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('input').first().fill(topic);
+    if (description) await dialog.getByLabel('Description (optional)').fill(description);
+    if (type) await dialog.getByRole('radio', { name: type }).click();
+    if (later) await page.getByLabel('Schedule for later').check();
+    await page.getByRole('button', { name: later ? 'Schedule' : "Let's go", exact: true }).click();
+    await page.waitForURL('**/room/**');
+    return page.url();
+}
+
+async function signUp(browser, { email, phone, name, photo = true }) {
     const ctx = await browser.newContext({ permissions: ['microphone', 'clipboard-read', 'clipboard-write'], viewport: { width: 1280, height: 800 } });
     await ctx.addInitScript(initScript);
     const page = await ctx.newPage();
@@ -113,14 +135,25 @@ async function signUp(browser, { email, phone, name }) {
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByText(/Enter the code/).waitFor();
     await shot(page, `${name}-otp`);
-    await page.locator('input').first().fill(otpFor(email || phone));
-    await page.getByRole('button', { name: 'Next' }).click();
+    // Development mode shows the code on screen. Alice uses the button; Bob types it.
+    const shown = (await page.getByTestId('dev-otp').textContent({ timeout: 5000 })).trim();
+    if (shown !== otpFor(email || phone)) throw new Error('code on screen does not match the server log');
+    if (email) {
+        await page.getByRole('button', { name: 'Use it' }).click();
+    } else {
+        await page.getByLabel('6-digit code').fill(shown);
+        await page.getByRole('button', { name: 'Next' }).click();
+    }
     await page.getByText('What’s your full name?').waitFor();
     await page.locator('input').first().fill(name);
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByText(`Okay, ${name}`).waitFor();
-    await page.locator('#avatarInput').setInputFiles(AVATAR);
-    await page.getByRole('button', { name: 'Next' }).click();
+    if (photo) {
+        await page.locator('#avatarInput').setInputFiles(AVATAR);
+        await page.getByRole('button', { name: 'Next' }).click();
+    } else {
+        await page.getByRole('button', { name: 'Use this photo' }).click();
+    }
     await page.waitForURL('**/rooms');
     return { ctx, page };
 }
@@ -136,10 +169,12 @@ async function signUp(browser, { email, phone, name }) {
 
     await check('Alice signs up by email (OTP, name, photo)', async () => {
         A = await signUp(browser, { email: `alice${run}@example.com`, name: 'Alice' });
+        globalThis.__A = A;
         await shot(A.page, 'alice-rooms-empty');
     });
     await check('Bob signs up by phone', async () => {
-        B = await signUp(browser, { phone: `+9198${run}11`, name: 'Bob' });
+        B = await signUp(browser, { phone: `+9198${run}11`, name: 'Bob', photo: false });
+        globalThis.__B = B;
     });
     await check('Session survives a reload (refresh cookie)', async () => {
         await B.page.reload();
@@ -150,7 +185,7 @@ async function signUp(browser, { email, phone, name }) {
     let openUrl;
     await check('Alice starts an open room and is host', async () => {
         await A.page.getByRole('button', { name: 'Start a room' }).click();
-        await A.page.getByRole('dialog').locator('input').fill('E2E open stage');
+        await A.page.getByRole('dialog').locator('input').first().fill('E2E open stage');
         await A.page.getByRole('dialog').getByRole('button', { name: "Let's go", exact: true }).click();
         await A.page.waitForURL('**/room/**');
         await A.page.getByText('you are host').waitFor();
@@ -259,7 +294,7 @@ async function signUp(browser, { email, phone, name }) {
     let privUrl;
     await check('Private room: hidden from list, needs the code', async () => {
         await A.page.getByRole('button', { name: 'Start a room' }).click();
-        await A.page.getByRole('dialog').locator('input').fill('E2E private');
+        await A.page.getByRole('dialog').locator('input').first().fill('E2E private');
         await A.page.getByRole('dialog').getByRole('radio', { name: 'Private' }).click();
         await A.page.getByRole('dialog').getByRole('button', { name: "Let's go", exact: true }).click();
         await A.page.waitForURL('**/room/**');
@@ -287,6 +322,125 @@ async function signUp(browser, { email, phone, name }) {
         await B.page.goto(privUrl);
         await B.page.getByText("You're not in this room").waitFor();
         await A.page.getByText('1 person').waitFor();
+    });
+
+    // ---- profiles, following, notices, scheduling, co-hosts, links, reports, blocking ----
+    let aliceId, bobId;
+    await check('Tab title says TalkSpace and a signed-out load has no 401 errors', async () => {
+        if ((await A.page.title()) !== 'TalkSpace') throw new Error('title is ' + (await A.page.title()));
+        const ctx = await browser.newContext();
+        const p = await ctx.newPage();
+        const errors = [];
+        p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+        await p.goto(WEB);
+        await p.getByRole('button', { name: "Let's Go" }).waitFor();
+        await ctx.close();
+        if (errors.length) throw new Error(errors.join(' | '));
+    });
+    await check('Bob, with no photo, shows the default avatar', async () => {
+        await B.page.goto(WEB + '/rooms');
+        const src = await B.page.getByRole('img', { name: 'avatar' }).getAttribute('src');
+        if (!src.includes('monkey-avatar')) throw new Error('avatar is ' + src);
+    });
+    await check('Profile: Alice edits her bio', async () => {
+        aliceId = await myId(A.page);
+        bobId = await myId(B.page);
+        await A.page.goto(WEB + '/profile/me');
+        await A.page.getByRole('button', { name: 'Edit profile' }).click();
+        await A.page.getByPlaceholder('A line about you').fill('I host the Friday AMA.');
+        await A.page.getByRole('button', { name: 'Save' }).click();
+        await A.page.getByText('I host the Friday AMA.').waitFor();
+        await shot(A.page, 'alice-profile');
+    });
+    await check('Profile: Bob follows Alice; counts and lists update', async () => {
+        await B.page.goto(`${WEB}/profile/${aliceId}`);
+        await B.page.getByText('I host the Friday AMA.').waitFor();
+        await B.page.getByRole('button', { name: 'Follow', exact: true }).click();
+        await B.page.getByRole('button', { name: 'Following', exact: true }).waitFor();
+        await B.page.getByRole('button', { name: '1 followers' }).click();
+        await B.page.getByRole('link', { name: /Bob/ }).waitFor();
+        await A.page.goto(`${WEB}/profile/${bobId}`);
+        await A.page.getByText('Follows you').waitFor();
+    });
+    await check('Following: Bob gets a notice and a "people you follow" section when Alice goes live', async () => {
+        await B.page.goto(WEB + '/rooms');
+        await B.page.getByRole('button', { name: 'Start a room' }).waitFor();
+        await newRoom(A.page, `Followed room ${run}`);
+        await B.page.getByText('Alice is live').waitFor({ timeout: 10000 });
+        await B.page.reload();
+        await B.page.getByRole('heading', { name: 'With people you follow' }).waitFor();
+        await B.page.getByRole('region', { name: 'Rooms with people you follow' }).getByText(`Followed room ${run}`).waitFor();
+        await shot(B.page, 'bob-following-section');
+        A.page.once('dialog', (d) => d.accept());
+        await A.page.getByRole('button', { name: 'End room' }).click();
+        await A.page.waitForURL('**/rooms');
+    });
+    let schedUrl;
+    await check('Scheduled room: Bob asks to be notified, Alice starts it, Bob is told and joins', async () => {
+        schedUrl = await newRoom(A.page, `Scheduled chat ${run}`, { later: true, description: 'Questions about scheduling.' });
+        await A.page.getByRole('button', { name: 'Start now' }).waitFor();
+        await shot(A.page, 'alice-scheduled-room');
+        await B.page.goto(WEB + '/rooms');
+        const card = B.page.locator('[class*=UpcomingCard_card]', { hasText: `Scheduled chat ${run}` });
+        await card.waitFor();
+        await card.getByRole('button', { name: 'Notify me' }).click();
+        await card.getByRole('button', { name: /notified/ }).waitFor();
+        await shot(B.page, 'bob-upcoming');
+        await A.page.getByRole('button', { name: 'Start now' }).click();
+        await A.page.getByText('you are host').waitFor();
+        const notice = B.page.locator('.Toastify__toast', { hasText: `Scheduled chat ${run}` });
+        await notice.waitFor({ timeout: 10000 });
+        await notice.click();
+        await B.page.getByText('you are listener').waitFor();
+        await B.page.getByText('Questions about scheduling.').waitFor();
+    });
+    await check('Co-host: Alice makes Bob co-host; he pins a link everyone sees', async () => {
+        await A.page.getByRole('button', { name: 'Make co-host' }).click();
+        await B.page.getByText('you are co-host').waitFor();
+        await B.page.getByRole('button', { name: '+ Pin a link' }).click();
+        await B.page.getByLabel('Link title').fill('Docs');
+        await B.page.getByLabel('Link URL').fill('https://example.com/docs');
+        await B.page.getByRole('button', { name: 'Pin', exact: true }).click();
+        const link = A.page.getByRole('link', { name: 'Docs' });
+        await link.waitFor();
+        if ((await link.getAttribute('href')) !== 'https://example.com/docs') throw new Error('wrong href');
+        await shot(A.page, 'alice-cohost-and-link');
+        await A.page.getByRole('button', { name: 'Unpin Docs' }).click();
+        await B.page.getByRole('link', { name: 'Docs' }).waitFor({ state: 'detached' });
+    });
+    await check('Co-host cannot pin a javascript: link', async () => {
+        await B.page.getByRole('button', { name: '+ Pin a link' }).click();
+        await B.page.getByLabel('Link title').fill('Bad');
+        await B.page.getByLabel('Link URL').fill('javascript:alert(1)');
+        await B.page.getByRole('button', { name: 'Pin', exact: true }).click();
+        await B.page.getByText(/Enter a full link|Only http/).waitFor();
+        await B.page.getByRole('button', { name: 'Cancel' }).click();
+    });
+    await check('Report: Alice reports Bob from the room', async () => {
+        await A.page.getByRole('button', { name: 'Report' }).click();
+        await A.page.getByLabel('Spam or scams').check();
+        await A.page.getByRole('button', { name: 'Send report' }).click();
+        await A.page.getByText('We received your report about Bob').waitFor();
+    });
+    await check('Block: once Alice blocks Bob he cannot see or join her rooms', async () => {
+        A.page.once('dialog', (d) => d.accept());
+        await A.page.getByRole('button', { name: 'End room' }).click();
+        await A.page.waitForURL('**/rooms');
+        await A.page.goto(`${WEB}/profile/${bobId}`);
+        A.page.once('dialog', (d) => d.accept());
+        await A.page.getByRole('button', { name: 'Block', exact: true }).click();
+        await A.page.getByRole('button', { name: 'Unblock', exact: true }).waitFor();
+        const url = await newRoom(A.page, `After block ${run}`);
+        await B.page.goto(WEB + '/rooms');
+        await B.page.waitForTimeout(1500);
+        if (await B.page.getByText(`After block ${run}`).count()) throw new Error('blocked user sees the room');
+        await B.page.goto(url);
+        await B.page.getByText('You cannot join this room').waitFor();
+        await shot(B.page, 'bob-blocked');
+        // Unblock from Alice's own profile, under Blocked people.
+        await A.page.goto(WEB + '/profile/me');
+        await A.page.getByRole('button', { name: 'Unblock' }).click();
+        await A.page.getByText('You haven’t blocked anyone.').waitFor();
     });
     await check('Log out returns to the welcome page', async () => {
         await B.page.goto(WEB + '/rooms');

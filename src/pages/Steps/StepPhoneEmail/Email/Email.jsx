@@ -25,7 +25,7 @@ const Email = ({ onNext }) => {
         setSending(true);
         try {
             const { data } = await sendOtp({ email: value });
-            dispatch(setOtp({ email: data.email, hash: data.hash, channel: data.channel }));
+            dispatch(setOtp(data));
             onNext();
         } catch (err) {
             setError(errorMessage(err, 'Could not send the code'));

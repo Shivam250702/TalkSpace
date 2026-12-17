@@ -47,13 +47,14 @@ const StepAvatar = () => {
     }
 
     async function submit() {
-        if (!name || !avatar) {
-            setError('Please choose a photo');
+        if (!name) {
+            setError('Go back and enter your name');
             return;
         }
         setLoading(true);
         try {
-            const { data } = await activate({ name, avatar });
+            // The photo is optional: without one, everyone sees the default avatar.
+            const { data } = await activate(avatar ? { name, avatar } : { name });
             if (data.auth && mounted.current) {
                 dispatch(setAuth(data));
             }
@@ -87,7 +88,7 @@ const StepAvatar = () => {
                 <span className={styles.error}>{error}</span>
             </div>
             <div>
-                <Button onClick={submit} text="Next" />
+                <Button onClick={submit} text={avatar ? 'Next' : 'Use this photo'} />
             </div>
         </Card>
     );
