@@ -1,28 +1,29 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
 import { useDispatch } from 'react-redux';
 import { setAuth } from '../store/authSlice';
+import { checkSession } from '../http';
+
+// Restores the session from the refresh cookie before the app renders.
 export function useLoadingWithRefresh() {
     const [loading, setLoading] = useState(true);
     const dispatch = useDispatch();
+
     useEffect(() => {
-        (async () => {
-            try {
-                const { data } = await axios.get(
-                    `http://localhost:5500/api/refresh`,
-                    // 'http://localhost:5500/api/refresh'
-                    {
-                        withCredentials: true,
-                    }
-                );
-                dispatch(setAuth(data));
-                setLoading(false);
-            } catch (err) {
-                console.log(err);
-                setLoading(false);
-            }
-        })();
-    }, []);
+        let cancelled = false;
+        checkSession()
+            .then(({ data }) => {
+                if (!cancelled) dispatch(setAuth(data));
+            })
+            .catch(() => {
+                // Not signed in: stay on the public pages.
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [dispatch]);
 
     return { loading };
 }

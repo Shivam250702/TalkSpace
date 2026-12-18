@@ -1,0 +1,60 @@
+.cardWrapper {
+    composes: cardWrapper from '../../../App.module.css';
+}
+
+.bottomParagraph {
+    composes: bottomParagraph from '../StepPhoneEmail/StepPhoneEmail.module.css';
+}
+
+.actionButtonWrap {
+    composes: actionButtonWrap from '../StepPhoneEmail/StepPhoneEmail.module.css';
+}
+
+.error {
+    color: red;
+    padding-top: 5px;
+}
+.devCode {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #1d2b3a;
+    border: 1px dashed #0077ff;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 10px auto 16px;
+    max-width: 320px;
+    font-size: 14px;
+}
+
+.devCode strong {
+    letter-spacing: 2px;
+    font-size: 16px;
+}
+
+.devCode button {
+    background: #0077ff;
+    color: #fff;
+    border-radius: 14px;
+    padding: 4px 12px;
+    font-weight: bold;
+}
+
+.resend {
+    margin-top: 14px;
+    font-size: 14px;
+    color: #c4c5c5;
+}
+
+.resend button {
+    background: none;
+    color: #0077ff;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.resend button:disabled {
+    color: #6b6b6b;
+    cursor: default;
+}

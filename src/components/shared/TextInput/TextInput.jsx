@@ -1,12 +1,15 @@
 import React from 'react';
 import styles from './TextInput.module.css';
 
-const TextInput = (props) => {
-    return (
-        <div>
-            <input className={styles.input} type="text" {...props} />
-        </div>
-    );
-};
+const TextInput = ({ fullwidth, type = 'text', ...props }) => (
+    <div>
+        <input
+            className={styles.input}
+            style={fullwidth ? { width: '100%' } : undefined}
+            type={type}
+            {...props}
+        />
+    </div>
+);
 
 export default TextInput;

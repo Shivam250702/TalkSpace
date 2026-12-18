@@ -1,69 +1,56 @@
-# TalkSpace- A WebRTC Project
+# TalkSpace
 
-## Installation
+A voice-room web app in the style of Clubhouse. Sign in with a phone or email OTP, set a name and photo, then start or join live audio rooms. Audio goes peer-to-peer over WebRTC.
 
-1. Clone the repository:
-```
-git clone https://github.com/Shivam250702/TalkSpace.git
-```
-2. Install the dependencies:
-```
-cd frontend
+Backend: [Shivam250702/Talkspace-Backend](https://github.com/Shivam250702/Talkspace-Backend), which needs to be running for this app to work.
+
+## Features
+
+- **Sign-in.** Phone or email OTP, with "Resend code" after 30 seconds, then a profile step for name and an optional photo. In local development the code is shown on screen. The session is kept in httpOnly cookies and refreshes silently.
+- **Profiles.** Bio, followers and following lists, the live rooms someone is in, and Follow, Block and Report buttons. Edit your own profile, turn browser notifications on or off, and manage the people you blocked.
+- **Following and notices.** Rooms with people you follow are listed first. When someone you follow goes live, you get a notice in the app, and a browser notification if you turned them on.
+- **Scheduled rooms.** Schedule a room for later from the "Start a room" dialog. Others see it under "Upcoming" and tap "Notify me"; the host taps "Start now".
+- **Rooms list.** Live rooms with participant counts that update every 15 seconds. Search by topic, and join a private room by pasting its invite link or code.
+- **Room types:**
+  - **Open:** stage-style. Listeners raise a hand and the host invites them to speak.
+  - **Social:** everyone can speak.
+  - **Private:** unlisted, reached by invite link.
+- **In a room:**
+  - Separate "On stage" and "Listening" sections, with a speaking indicator (green ring).
+  - Mute/unmute, raise or lower your hand, emoji reactions, and a text chat panel.
+- **Host controls.** Invite to speak, move to audience, mute, remove (removed users can't rejoin), make or remove co-hosts, pin up to 3 links, copy invite link, end room. Co-hosts get the same controls over speakers and listeners. Raised hands are numbered in the order they went up.
+- **Safety.** Report anyone from their tile in a room or from their profile. Chat from people you blocked is hidden.
+- **Microphone handling.** Listeners never open the microphone; it turns on only when you become a speaker.
+
+## Getting started
+
+```bash
+cp .env.example .env    # point it at your backend
 npm install
-
-cd backend
-npm install
-```
-3. Create a `.env` file in the root directory and add the following environment variables:
-```
-DB_URL=mongodb+srv://your-username:your-password@cluster0.0xjhv.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0
-```
-4. Start the development server:
-```
-npm run start
+npm start               # http://localhost:3000
 ```
 
-## Usage
+Set `CLIENT_ORIGINS=http://localhost:3000` on the backend so it accepts this app's requests.
 
-1. The application provides the following API endpoints:
-   - `POST /api/send-otp`: Sends an OTP (One-Time Password) to the user's phone number.
-   - `POST /api/verify-otp`: Verifies the user's OTP.
-   - `POST /api/activate`: Activates the user's account after successful OTP verification.
-   - `GET /api/refresh`: Refreshes the user's authentication token.
-   - `POST /api/logout`: Logs out the user.
-   - `POST /api/rooms`: Creates a new room.
-   - `GET /api/rooms`: Retrieves a list of all rooms.
-   - `GET /api/rooms/:roomId`: Retrieves the details of a specific room.
-   - `GET /api/test`: Returns a simple JSON response.
+## Scripts
 
-2. The application also includes the following actions:
-   - `JOIN`: Joins a user to a room.
-   - `LEAVE`: Removes a user from a room.
-   - `ADD_PEER`: Adds a new peer to the room.
-   - `REMOVE_PEER`: Removes a peer from the room.
-   - `RELAY_ICE`: Relays ICE (Interactive Connectivity Establishment) candidates between peers.
-   - `RELAY_SDP`: Relays SDP (Session Description Protocol) data between peers.
-   - `SESSION_DESCRIPTION`: Handles the session description.
-   - `ICE_CANDIDATE`: Handles the ICE candidate.
-   - `MUTE`: Mutes a user.
-   - `UNMUTE`: Unmutes a user.
-   - `MUTE_INFO`: Provides mute information.
+| Command | What it does |
+|---|---|
+| `npm start` | Dev server |
+| `npm test` | Unit tests (Jest + Testing Library) |
+| `npm run build` | Production build in `build/` |
 
-## Contributing
+## Environment
 
-1. Fork the repository.
-2. Create a new branch: `git checkout -b feature/your-feature`.
-3. Make your changes and commit them: `git commit -am 'Add some feature'`.
-4. Push to the branch: `git push origin feature/your-feature`.
-5. Submit a pull request.
+See [.env.example](.env.example).
 
-## License
+- `REACT_APP_API_URL` and `REACT_APP_SOCKET_SERVER_URL` point at the backend.
+- `REACT_APP_TURN_*` optionally adds a TURN server. Users on strict corporate or mobile networks need one to connect.
 
-This project is licensed under the [MIT License](LICENSE).
+## How audio works
 
-## Testing
+Each person in a room holds one `RTCPeerConnection` to every other person (a mesh), and the backend only relays the signalling. Every connection carries a single audio transceiver. Becoming a speaker attaches your microphone with `replaceTrack`, and moving to the audience detaches it, so neither needs renegotiation.
 
-To run the tests, execute the following command:
-```
-npm test
-```
+A mesh suits rooms with up to about 8 active participants. Bigger rooms need an SFU such as mediasoup or LiveKit.
+
+The logic lives in [src/hooks/useRoom.js](src/hooks/useRoom.js). Socket event names are in [src/actions.js](src/actions.js) and must match the backend copy.

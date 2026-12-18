@@ -6,6 +6,8 @@ import Authenticate from './pages/authenticate/Authenticate';
 import Activate from './pages/activate/Activate';
 import Rooms from './pages/Rooms/Rooms';
 import Room from './pages/Room/Room';
+import Profile from './pages/Profile/Profile';
+import Notifications from './components/Notifications/Notifications';
 import { useSelector } from 'react-redux';
 import { useLoadingWithRefresh } from './hooks/useLoadingWithRefresh';
 import Loader from './components/shared/Loader/Loader';
@@ -14,17 +16,19 @@ function App() {
 
   const { loading } = useLoadingWithRefresh();
 
-  return (loading) ? (
+  return loading ? (
     <Loader message="Loading, please wait.." />
-  ):(
-    <BrowserRouter>
+  ) : (
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Navigation />
+      <Notifications />
       <Routes>
         <Route path="/" element={<GuestRoute><Home /></GuestRoute>} />
         <Route path="/authenticate" element={<GuestRoute><Authenticate /></GuestRoute>} />
         <Route path="/activate" element={<SemiProtectedRoute><Activate /></SemiProtectedRoute>} />
         <Route path="/rooms" element={<ProtectedRoute><Rooms /></ProtectedRoute>} />
         <Route path="/room/:id" element={<ProtectedRoute><Room /></ProtectedRoute>} />
+        <Route path="/profile/:id" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       </Routes>
     </BrowserRouter>
   );

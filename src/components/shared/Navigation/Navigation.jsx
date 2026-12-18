@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import styles from './Navigation.module.css';
 import { useDispatch, useSelector } from 'react-redux';
 import { setAuth } from '../../../store/authSlice';
-import { logout } from '../../../http';
+import { toast } from 'react-toastify';
+import { logout, errorMessage } from '../../../http';
 
 const Navigation = () => {
     const navigate = useNavigate();
@@ -32,11 +33,9 @@ const Navigation = () => {
         try {
             const { data } = await logout();
             dispatch(setAuth(data));
-            // console.log('I am logout');
             navigate('/');
-            // console.log('I used navigation');
         } catch (err) {
-            console.log(err);
+            toast.error(errorMessage(err, 'Could not log out'));
         }
     }
 
@@ -49,8 +48,10 @@ const Navigation = () => {
             </Link>
             {isAuth && user && (
                 <div className={styles.navRight}>
-                    <h3>{user?.name}</h3>
-                    <Link to="/">
+                    <Link to="/profile/me" className={styles.profileLink} aria-label="Your profile">
+                        <h3>{user?.name}</h3>
+                    </Link>
+                    <Link to="/profile/me" aria-label="Your profile picture">
                         <img
                             className={styles.avatar}
                             src={
@@ -64,8 +65,9 @@ const Navigation = () => {
                         />
                     </Link>
                     <button
-                        // className={styles.logoutButton}
                         style={logoutButton}
+                        title="Log out"
+                        aria-label="Log out"
                         onClick={logoutUser}
                     >
                         <img src="/images/logout.png" alt="logout" />
