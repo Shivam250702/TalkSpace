@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import styles from './AddRoomModal.module.css';
 import TextInput from '../shared/TextInput/TextInput';
 import { createRoom as create, errorMessage } from '../../http';
+import { toLocalInput } from '../../utils/time';
 
 const TYPES = [
     { id: 'open', label: 'Open', icon: 'globe', footer: 'Start a room, open to everyone' },
@@ -16,6 +17,14 @@ const AddRoomModal = ({ onClose }) => {
     const [topic, setTopic] = useState('');
     const [error, setError] = useState('');
     const [creating, setCreating] = useState(false);
+    const [description, setDescription] = useState('');
+    const [later, setLater] = useState(false);
+    // Default to the next whole hour.
+    const [when, setWhen] = useState(() => {
+        const d = new Date(Date.now() + 60 * 60 * 1000);
+        d.setMinutes(0, 0, 0);
+        return toLocalInput(d);
+    });
 
     useEffect(() => {
         const onKey = (e) => e.key === 'Escape' && onClose();
@@ -28,9 +37,21 @@ const AddRoomModal = ({ onClose }) => {
             setError('Enter a topic of at least 3 characters');
             return;
         }
+        let scheduledFor;
+        if (later) {
+            const at = new Date(when);
+            if (Number.isNaN(at.getTime()) || at.getTime() < Date.now() + 60 * 1000) {
+                setError('Pick a start time in the future');
+                return;
+            }
+            scheduledFor = at.toISOString();
+        }
         setCreating(true);
         try {
-            const { data } = await create({ topic: topic.trim(), roomType });
+            const body = { topic: topic.trim(), roomType };
+            if (description.trim()) body.description = description.trim();
+            if (scheduledFor) body.scheduledFor = scheduledFor;
+            const { data } = await create(body);
             const suffix = data.inviteCode ? `?code=${encodeURIComponent(data.inviteCode)}` : '';
             navigate(`/room/${data.id}${suffix}`);
         } catch (err) {
@@ -62,6 +83,14 @@ const AddRoomModal = ({ onClose }) => {
                         }}
                         onKeyDown={(e) => e.key === 'Enter' && createRoom()}
                     />
+                    <textarea
+                        className={styles.description}
+                        aria-label="Description (optional)"
+                        placeholder="What will you talk about? (optional)"
+                        maxLength={300}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                    />
                     {error && <p className={styles.error}>{error}</p>}
                     <h2 className={styles.subHeading}>Room types</h2>
                     <div className={styles.roomTypes} role="radiogroup">
@@ -80,11 +109,27 @@ const AddRoomModal = ({ onClose }) => {
                         ))}
                     </div>
                 </div>
+                <div className={styles.schedule}>
+                    <label className={styles.laterToggle}>
+                        <input type="checkbox" checked={later} onChange={(e) => setLater(e.target.checked)} />
+                        Schedule for later
+                    </label>
+                    {later && (
+                        <input
+                            type="datetime-local"
+                            aria-label="Start time"
+                            className={styles.when}
+                            value={when}
+                            min={toLocalInput(new Date())}
+                            onChange={(e) => setWhen(e.target.value)}
+                        />
+                    )}
+                </div>
                 <div className={styles.modalFooter}>
-                    <h2>{current.footer}</h2>
+                    <h2>{later ? 'People can ask to be notified when it starts' : current.footer}</h2>
                     <button onClick={createRoom} disabled={creating} className={styles.footerButton}>
                         <img src="/images/celebration.png" alt="" />
-                        <span>{creating ? 'Creating…' : "Let's go"}</span>
+                        <span>{creating ? 'Creating…' : later ? 'Schedule' : "Let's go"}</span>
                     </button>
                 </div>
             </div>

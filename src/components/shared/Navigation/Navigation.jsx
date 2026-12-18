@@ -48,8 +48,10 @@ const Navigation = () => {
             </Link>
             {isAuth && user && (
                 <div className={styles.navRight}>
-                    <h3>{user?.name}</h3>
-                    <Link to="/rooms">
+                    <Link to="/profile/me" className={styles.profileLink} aria-label="Your profile">
+                        <h3>{user?.name}</h3>
+                    </Link>
+                    <Link to="/profile/me" aria-label="Your profile picture">
                         <img
                             className={styles.avatar}
                             src={

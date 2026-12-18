@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { setAuth } from '../store/authSlice';
-import { refreshSession } from '../http';
+import { checkSession } from '../http';
 
 // Restores the session from the refresh cookie before the app renders.
 export function useLoadingWithRefresh() {
@@ -10,7 +10,7 @@ export function useLoadingWithRefresh() {
 
     useEffect(() => {
         let cancelled = false;
-        refreshSession()
+        checkSession()
             .then(({ data }) => {
                 if (!cancelled) dispatch(setAuth(data));
             })

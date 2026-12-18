@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import AddRoomModal from '../../components/AddRoomModal/AddRoomModal';
 import RoomCard from '../../components/RoomCard/RoomCard';
+import UpcomingCard from '../../components/UpcomingCard/UpcomingCard';
 import styles from './Rooms.module.css';
-import { getAllRooms, resolveInvite, errorMessage } from '../../http';
+import { getAllRooms, getUpcomingRooms, resolveInvite, errorMessage } from '../../http';
 import { parseInvite } from '../../utils/invite';
 
 const REFRESH_MS = 15000;
@@ -17,6 +19,20 @@ const Rooms = () => {
     const [query, setQuery] = useState('');
     const [search, setSearch] = useState('');
     const [invite, setInvite] = useState('');
+    const [upcoming, setUpcoming] = useState([]);
+    const meId = useSelector((state) => state.auth.user?.id);
+
+    const loadUpcoming = useCallback(() => {
+        getUpcomingRooms()
+            .then(({ data }) => setUpcoming(data))
+            .catch(() => {});
+    }, []);
+
+    useEffect(() => {
+        loadUpcoming();
+        const t = setInterval(loadUpcoming, REFRESH_MS * 4);
+        return () => clearInterval(t);
+    }, [loadUpcoming]);
 
     // Debounce the search box.
     useEffect(() => {
@@ -44,6 +60,9 @@ const Rooms = () => {
             clearInterval(t);
         };
     }, [search]);
+
+    const followed = rooms.filter((r) => r.fromFollowing);
+    const others = rooms.filter((r) => !r.fromFollowing);
 
     async function joinWithCode(e) {
         e.preventDefault();
@@ -98,13 +117,36 @@ const Rooms = () => {
                     </div>
                 </div>
 
+                {!search && upcoming.length > 0 && (
+                    <section aria-label="Upcoming rooms">
+                        <h2 className={styles.sectionTitle}>Upcoming</h2>
+                        <div className={styles.upcomingList}>
+                            {upcoming.map((room) => (
+                                <UpcomingCard key={room.id} room={room} meId={meId} onChange={loadUpcoming} />
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                {followed.length > 0 && (
+                    <section aria-label="Rooms with people you follow">
+                        <h2 className={styles.sectionTitle}>With people you follow</h2>
+                        <div className={styles.roomList}>
+                            {followed.map((room) => (
+                                <RoomCard key={room.id} room={room} />
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                {followed.length > 0 && others.length > 0 && <h2 className={styles.sectionTitle}>Everyone else</h2>}
                 {!loading && rooms.length === 0 && (
                     <div className={styles.empty}>
                         {search ? `No live rooms match “${search}”.` : 'No live rooms right now. Start one!'}
                     </div>
                 )}
                 <div className={styles.roomList}>
-                    {rooms.map((room) => (
+                    {others.map((room) => (
                         <RoomCard key={room.id} room={room} />
                     ))}
                 </div>

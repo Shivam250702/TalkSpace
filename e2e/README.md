@@ -9,7 +9,10 @@ room, listing and joining, hearing the host, raising a hand, inviting to speak, 
 chat, reactions, the speaking ring, self-mute and host-mute (silence checked), moving back to the
 audience, rejoining after a reload, a second tab replacing the first, ending a room, private rooms
 (hidden, refused without the code, joined with a pasted invite link), removing someone so they
-cannot rejoin, and logging out.
+cannot rejoin, and logging out. Then the social features: the code shown on screen in development,
+signing up without a photo, editing a bio, following (counts, lists, "Follows you"), the live notice
+and "people you follow" section, scheduling a room and being notified when it starts, co-hosts,
+pinned links (and refusing `javascript:` links), reporting, and blocking.
 
 ## Run it
 
@@ -24,7 +27,7 @@ cannot rejoin, and logging out.
 E2E_API_LOG=../Talkspace-Backend/api.log node e2e/two-users.e2e.js
 ```
 
-Screenshots go to `e2e/screenshots/`. It exits 0 when every check passes.
+Screenshots go to `e2e/screenshots/`, including both screens whenever a check fails. It exits 0 when every check passes.
 
-Settings: `E2E_WEB` (default `http://localhost:3000`), `E2E_API_LOG` (default `./api.log`),
+Settings: `E2E_WEB` (default `http://localhost:3000`), `E2E_API` (default `http://localhost:5500`), `E2E_API_LOG` (default `./api.log`),
 `E2E_SHOTS` (default `e2e/screenshots`).
